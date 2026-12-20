@@ -19,9 +19,9 @@ const CONFIG = {
   rewards: [
     {icon:"☕", title:"A coffee date",        msg:"Just the two of us. Pick the place."},
     {icon:"🌸", title:"A fresh flower",       msg:"Because you bloom when you look after yourself."},
-    {icon:"✉️", title:"A handwritten note",   msg:"Words from my heart, on paper, just for you."},
-    {icon:"🍫", title:"Your favourite treat", msg:"Something sweet for someone sweeter."},
-    {icon:"🎁", title:"A surprise from me",   msg:"I’m not telling. Find me and collect it."}
+    {icon:"✉️", title:"The 5AUD ",   msg:"Words from my heart, on paper through currency, just for you."},
+    {icon:"🍫", title:"Sydney Choco treat", msg:"Something sweet for someone sweeter."},
+    {icon:"🎁", title:"A Kiss from me",   msg:"I’m not telling. Just take it."}
   ],
   // One shows each day, rotating.
   notes: [
