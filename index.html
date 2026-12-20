@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#24122b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="For You">
+<title>For You 💛</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Nunito+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#24122b;--ink:#fbeee9;--mute:#c9aebd;--rose:#e8889f;--dim:#4b2d52;--gold:#dbb66f;--line:rgba(251,238,233,.14)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);background:radial-gradient(120% 70% at 50% 0,#43224d,var(--bg) 65%);font:17px/1.55 "Nunito Sans",system-ui,sans-serif}
+main{max-width:480px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top,0px)) 22px calc(40px + env(safe-area-inset-bottom,0px))}
+h1,h2,.big{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:600;margin:0}
+h1{font-size:2.3rem;line-height:1.1}
+h2{font-size:1.5rem;margin-bottom:6px}
+.sub{color:var(--mute);margin:4px 0 0}
+.heart{text-align:center;margin:18px 0 6px}
+.heart svg{width:170px;height:153px;filter:drop-shadow(0 8px 24px rgba(232,136,159,.25))}
+.big{font-size:2.4rem;margin-top:6px}
+.note{margin:22px 0 8px;padding-left:14px;border-left:2px solid var(--gold);font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:1.3rem;line-height:1.35}
+.note small{display:block;margin-top:4px;font:600 .85rem "Nunito Sans",sans-serif;color:var(--gold);font-style:normal}
+section{margin-top:30px}
+.habit{display:grid;grid-template-columns:34px 1fr 30px;gap:12px;align-items:center;width:100%;min-height:62px;padding:10px 2px;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.habit b{display:block;font-weight:600}
+.habit span.s{display:block;color:var(--mute);font-size:.88rem}
+.tick{width:28px;height:28px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;color:var(--bg);font-weight:700;transition:background .2s,transform .2s}
+.habit.on .tick{background:var(--rose);border-color:var(--rose);transform:scale(1.1)}
+.habit.on b{opacity:.65}
+.habit:focus-visible,#close:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.week{display:flex;gap:8px;margin:10px 0}
+.week div{flex:1;text-align:center;font-size:.8rem;color:var(--mute)}
+.week i{display:block;height:34px;margin-bottom:4px;border-radius:50%;max-width:34px;margin-inline:auto;border:1.5px solid var(--line)}
+.week .full i{background:var(--rose);border-color:var(--rose)}
+.week .part i{border-color:var(--rose)}
+.week .today{color:var(--ink);font-weight:600}
+ul{list-style:none;padding:0;margin:8px 0 0}
+li{padding:10px 0;border-bottom:1px solid var(--line)}
+li small{display:block;color:var(--mute)}
+li.lock{color:var(--mute)}
+#modal{position:fixed;inset:0;display:none;place-items:center;padding:24px;background:rgba(20,8,24,.82);z-index:5}
+#modal.show{display:grid}
+.card{max-width:380px;text-align:center;padding:32px 26px;border:1px solid var(--gold);border-radius:20px;background:#2f1838}
+.card .e{font-size:3rem}
+.card p{margin:10px 0}
+#close{margin-top:10px;padding:12px 30px;border:0;border-radius:99px;background:var(--rose);color:var(--bg);font:600 1rem "Nunito Sans",sans-serif;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="sub" id="greet"></p>
+    <h1 id="date"></h1>
+  </header>
+
+  <div class="heart">
+    <svg viewBox="0 0 100 90" role="img" aria-label="Heart filling up toward your next surprise">
+      <defs><linearGradient id="g" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stop-color="#e8889f"/><stop id="s1" offset="0" stop-color="#e8889f"/>
+        <stop id="s2" offset="0" stop-color="#4b2d52"/><stop offset="1" stop-color="#4b2d52"/>
+      </linearGradient></defs>
+      <path d="M50 85C20 62 5 45 5 27 5 14 15 5 28 5c9 0 17 5 22 13C55 10 63 5 72 5c13 0 23 9 23 22 0 18-15 35-45 58z" fill="url(#g)" stroke="#dbb66f" stroke-width="1.5"/>
+    </svg>
+    <div class="big" id="pts"></div>
+    <p class="sub" id="toNext"></p>
+  </div>
+
+  <p class="note" id="note"></p>
+
+  <section>
+    <h2>Today</h2>
+    <p class="sub" id="today"></p>
+    <div id="habits"></div>
+  </section>
+
+  <section>
+    <h2>This week</h2>
+    <div class="week" id="week"></div>
+    <p class="sub" id="bonus"></p>
+  </section>
+
+  <section>
+    <h2>Your surprises</h2>
+    <ul id="rewards"></ul>
+  </section>
+</main>
+
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="card">
+    <div class="e" id="me"></div>
+    <h2 id="mt">You’ve earned a surprise</h2>
+    <p class="big" id="mr"></p>
+    <p id="mm"></p>
+    <p class="sub" id="mf"></p>
+    <button id="close">I love it</button>
+  </div>
+</div>
+
+<script>
+/* ===== EDIT ME: everything personal lives here ===== */
+const CONFIG = {
+  her: "Vaishnavi",
+  from: "Pavan",
+  pointsPerHabit: 5,
+  goal: 100,          // points for each surprise
+  bonusNeedDays: 5,   // perfect days needed in a week for the bonus
+  bonusPoints: 20,
+  // Week 1 habits. For a new week, change these and use NEW ids.
+  habits: [
+    {id:"w1-water", icon:"💧", title:"Drink your water",       sub:"3 litres through the day"},
+    {id:"w1-juice", icon:"🍹", title:"Your ABC juice",         sub:"One glass, every day"},
+    {id:"w1-sleep", icon:"🌙", title:"8 hours of good sleep",  sub:"Rest well, my love"},
+    {id:"w1-move",  icon:"🌿", title:"Move your body",         sub:"Some exercise today"},
+    {id:"w1-kind",  icon:"💛", title:"Be kind to me",          sub:"Even when I’m being annoying"}
+  ],
+  // Surprises cycle in this order, one per 100 points.
+  rewards: [
+    {icon:"☕", title:"A coffee date",        msg:"Just the two of us. Pick the place."},
+    {icon:"🌸", title:"A fresh flower",       msg:"Because you bloom when you look after yourself."},
+    {icon:"✉️", title:"A handwritten note",   msg:"Words from my heart, on paper, just for you."},
+    {icon:"🍫", title:"Your favourite treat", msg:"Something sweet for someone sweeter."},
+    {icon:"🎁", title:"A surprise from me",   msg:"I’m not telling. Find me and collect it."}
+  ],
+  // One shows each day, rotating.
+  notes: [
+    "I’m proud of you for taking care of yourself.",
+    "You make our home feel like home.",
+    "Every small thing you do for your health is a gift to us both.",
+    "I love you more than I can fit in one note.",
+    "Look after yourself today. I need you around forever.",
+    "You’re doing great, and I notice every bit of it.",
+    "Thank you for being you."
+  ]
+};
+/* ===== end of editable part ===== */
+
+const C = CONFIG, K = "appreciation_v1", $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, "0");
+const dkey = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const parse = k => new Date(k + "T00:00:00");
+const mondayOf = d => { const x = new Date(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+const fullDay = a => a.length >= C.habits.length;
+
+let S;
+try { S = JSON.parse(localStorage.getItem(K)); } catch (e) {}
+if (!S || !S.days) S = {days: {}, rewards: {}};
+const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
+
+function fullDaysByWeek() {
+  const w = {};
+  for (const k in S.days) if (fullDay(S.days[k])) {
+    const wk = dkey(mondayOf(parse(k)));
+    w[wk] = (w[wk] || 0) + 1;
+  }
+  return w;
+}
+function total() {
+  let t = 0;
+  for (const k in S.days) t += S.days[k].length * C.pointsPerHabit;
+  const bonuses = Object.values(fullDaysByWeek()).filter(c => c >= C.bonusNeedDays).length;
+  return t + bonuses * C.bonusPoints;
+}
+
+function toggle(id) {
+  const k = dkey(new Date()), before = Math.floor(total() / C.goal);
+  const a = S.days[k] || [];
+  S.days[k] = a.includes(id) ? a.filter(x => x !== id) : [...a, id];
+  const after = Math.floor(total() / C.goal);
+  let latest = 0;
+  for (let n = before + 1; n <= after; n++) if (!S.rewards[n]) { S.rewards[n] = k; latest = n; }
+  save(); render();
+  if (latest) showReward(latest);
+}
+
+function showReward(n) {
+  const r = C.rewards[(n - 1) % C.rewards.length];
+  $("#me").textContent = r.icon;
+  $("#mr").textContent = r.title;
+  $("#mm").textContent = r.msg;
+  $("#mf").textContent = "With all my love, " + C.from;
+  $("#modal").classList.add("show");
+  $("#close").focus();
+}
+
+function render() {
+  const now = new Date(), h = now.getHours(), today = S.days[dkey(now)] || [];
+  const part = h < 12 ? "morning" : h < 18 ? "afternoon" : "evening";
+  $("#greet").textContent = "Good " + part + ", " + C.her;
+  $("#date").textContent = now.toLocaleDateString("en-AU", {weekday: "long", day: "numeric", month: "long"});
+
+  const t = total(), p = t % C.goal;
+  $("#s1").setAttribute("offset", p / C.goal);
+  $("#s2").setAttribute("offset", p / C.goal);
+  $("#pts").textContent = p + " / " + C.goal;
+  $("#toNext").textContent = (C.goal - p) + " more points until your next surprise";
+
+  const doy = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 864e5);
+  $("#note").innerHTML = C.notes[doy % C.notes.length] + "<small>" + C.from + "</small>";
+
+  $("#today").textContent = today.length * C.pointsPerHabit + " of " + C.habits.length * C.pointsPerHabit + " points today" +
+    (fullDay(today) ? ". A perfect day. 💛" : "");
+  $("#habits").innerHTML = C.habits.map(x => {
+    const on = today.includes(x.id);
+    return '<button class="habit' + (on ? " on" : "") + '" data-id="' + x.id + '" aria-pressed="' + on + '">' +
+      "<span>" + x.icon + "</span><span><b>" + x.title + '</b><span class="s">' + x.sub + '</span></span>' +
+      '<span class="tick">' + (on ? "✓" : "") + "</span></button>";
+  }).join("");
+
+  const mon = mondayOf(now), todayKey = dkey(now);
+  $("#week").innerHTML = "MTWTFSS".split("").map((l, i) => {
+    const d = new Date(mon); d.setDate(mon.getDate() + i);
+    const k = dkey(d), a = S.days[k] || [];
+    const cls = fullDay(a) ? "full" : a.length ? "part" : "";
+    return '<div class="' + cls + (k === todayKey ? " today" : "") + '"><i></i>' + l + "</div>";
+  }).join("");
+  const fd = fullDaysByWeek()[dkey(mon)] || 0;
+  $("#bonus").textContent = fd >= C.bonusNeedDays
+    ? "Weekly bonus earned: +" + C.bonusPoints + " points 🎉"
+    : fd + " of " + C.bonusNeedDays + " perfect days toward this week’s +" + C.bonusPoints + " bonus";
+
+  const got = Object.keys(S.rewards).map(Number).sort((a, b) => b - a);
+  $("#rewards").innerHTML = got.map(n => {
+    const r = C.rewards[(n - 1) % C.rewards.length];
+    return "<li>" + r.icon + " " + r.title + "<small>Unlocked " +
+      parse(S.rewards[n]).toLocaleDateString("en-AU", {day: "numeric", month: "short"}) + "</small></li>";
+  }).join("") + '<li class="lock">🎀 A surprise is waiting. It stays hidden until you earn it.</li>';
+}
+
+$("#habits").addEventListener("click", e => {
+  const b = e.target.closest(".habit");
+  if (b) toggle(b.dataset.id);
+});
+$("#close").addEventListener("click", () => $("#modal").classList.remove("show"));
+render();
+</script>
+</body>
+</html>
