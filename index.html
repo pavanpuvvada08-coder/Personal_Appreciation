@@ -46,6 +46,19 @@ li.lock{color:var(--mute)}
 .card .e{font-size:3rem}
 .card p{margin:10px 0}
 #close{margin-top:10px;padding:12px 30px;border:0;border-radius:99px;background:var(--rose);color:var(--bg);font:600 1rem "Nunito Sans",sans-serif;cursor:pointer}
+.calhead{display:flex;justify-content:space-between;align-items:center;margin:8px 0 12px}
+.calhead button{width:40px;height:40px;border-radius:50%;background:none;border:1px solid var(--line);color:var(--ink);font-size:1.3rem;cursor:pointer}
+.calhead button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.calhead span{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:1.3rem}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.cal .h{color:var(--mute);font-size:.8rem}
+.cal .d{aspect-ratio:1;display:grid;place-items:center;border-radius:50%;font-size:.9rem;color:var(--mute)}
+.cal .ok{position:relative;color:var(--ink)}
+.cal .ok::before,.cal .ok::after{content:"";position:absolute;left:10%;right:10%;top:50%;height:2px;border-radius:2px;background:var(--rose);opacity:.8}
+.cal .ok::before{transform:rotate(43deg)}
+.cal .ok::after{left:14%;right:8%;transform:rotate(-48deg)}
+.cal .miss{border:2px solid var(--rose);color:var(--ink)}
+.cal .today{outline:2px solid var(--gold);outline-offset:1px;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -86,6 +99,17 @@ li.lock{color:var(--mute)}
     <h2>Your surprises</h2>
     <ul id="rewards"></ul>
   </section>
+
+  <section>
+    <h2>Your calendar</h2>
+    <div class="calhead">
+      <button id="prev" aria-label="Previous month">‹</button>
+      <span id="mon"></span>
+      <button id="next" aria-label="Next month">›</button>
+    </div>
+    <div class="cal" id="cal"></div>
+    <p class="sub" id="calsum"></p>
+  </section>
 </main>
 
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
@@ -99,44 +123,14 @@ li.lock{color:var(--mute)}
   </div>
 </div>
 
+<script src="config.js"></script>
 <script>
-/* ===== EDIT ME: everything personal lives here ===== */
-const CONFIG = {
-  her: "Siri",
-  from: "Husband",
-  pointsPerHabit: 5,
-  goal: 100,          // points for each surprise
-  bonusNeedDays: 5,   // perfect days needed in a week for the bonus
-  bonusPoints: 20,
-  // Week 1 habits. For a new week, change these and use NEW ids.
-  habits: [
-    {id:"w1-water", icon:"💧", title:"Drink your water",       sub:"3 litres through the day"},
-    {id:"w1-juice", icon:"🍹", title:"Your ABC juice",         sub:"One glass, every day"},
-    {id:"w1-sleep", icon:"🌙", title:"8 hours of good sleep",  sub:"Rest well, my love"},
-    {id:"w1-move",  icon:"🌿", title:"Move your body",         sub:"Some exercise today"},
-    {id:"w1-kind",  icon:"💛", title:"Be kind to me",          sub:"Even when I’m being annoying"}
-  ],
-  // Surprises cycle in this order, one per 100 points.
-  rewards: [
-    {icon:"☕", title:"A coffee date",        msg:"Just the two of us. Pick the place."},
-    {icon:"🌸", title:"A fresh flower",       msg:"Because you bloom when you look after yourself."},
-    {icon:"✉️", title:"The 5AUD ",   msg:"Words from my heart, on paper through currency, just for you."},
-    {icon:"🍫", title:"Sydney Choco treat", msg:"Something sweet for someone sweeter."},
-    {icon:"🎁", title:"A Kiss from me",   msg:"I’m not telling. Just take it."}
-  ],
-  // One shows each day, rotating.
-  notes: [
-    "I’m proud of you for taking care of yourself.",
-    "You make our home feel like home.",
-    "Every small thing you do for your health is a gift to us both.",
-    "I love you more than I can fit in one note.",
-    "Look after yourself today. I need you around forever.",
-    "You’re doing great, and I notice every bit of it.",
-    "Thank you for being you."
-  ]
-};
-/* ===== end of editable part ===== */
 
+
+if (typeof CONFIG === "undefined") {
+  document.body.innerHTML = '<main><h1>One file is missing</h1><p class="sub">Upload config.js to the same folder as index.html, then refresh.</p></main>';
+  throw new Error("config.js is missing");
+}
 const C = CONFIG, K = "appreciation_v1", $ = s => document.querySelector(s);
 const pad = n => String(n).padStart(2, "0");
 const dkey = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
@@ -148,19 +142,30 @@ let S;
 try { S = JSON.parse(localStorage.getItem(K)); } catch (e) {}
 if (!S || !S.days) S = {days: {}, rewards: {}};
 const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
+if (!S.start) { S.start = Object.keys(S.days).sort()[0] || dkey(new Date()); save(); }
+let calM = new Date(); calM.setDate(1);
 
-function fullDaysByWeek() {
+function weekPoints() {
   const w = {};
-  for (const k in S.days) if (fullDay(S.days[k])) {
+  for (const k in S.days) {
     const wk = dkey(mondayOf(parse(k)));
-    w[wk] = (w[wk] || 0) + 1;
+    w[wk] = (w[wk] || 0) + S.days[k].length * C.pointsPerHabit;
   }
   return w;
+}
+// Points needed for the weekly bonus. Her first (part) week gets a shorter target.
+function weekNeed(wk) {
+  const mon = parse(wk), start = parse(S.start), from = start > mon ? start : mon;
+  const days = 7 - Math.round((from - mon) / 864e5);
+  const perDay = C.habits.length * C.pointsPerHabit;
+  const need = days * perDay * C.bonusNeedPoints / (7 * perDay);
+  return Math.round(need / C.pointsPerHabit) * C.pointsPerHabit;
 }
 function total() {
   let t = 0;
   for (const k in S.days) t += S.days[k].length * C.pointsPerHabit;
-  const bonuses = Object.values(fullDaysByWeek()).filter(c => c >= C.bonusNeedDays).length;
+  const wp = weekPoints();
+  const bonuses = Object.keys(wp).filter(wk => wp[wk] >= weekNeed(wk)).length;
   return t + bonuses * C.bonusPoints;
 }
 
@@ -216,10 +221,10 @@ function render() {
     const cls = fullDay(a) ? "full" : a.length ? "part" : "";
     return '<div class="' + cls + (k === todayKey ? " today" : "") + '"><i></i>' + l + "</div>";
   }).join("");
-  const fd = fullDaysByWeek()[dkey(mon)] || 0;
-  $("#bonus").textContent = fd >= C.bonusNeedDays
+  const wkey = dkey(mon), wp = weekPoints()[wkey] || 0, need = weekNeed(wkey);
+  $("#bonus").textContent = wp >= need
     ? "Weekly bonus earned: +" + C.bonusPoints + " points 🎉"
-    : fd + " of " + C.bonusNeedDays + " perfect days toward this week’s +" + C.bonusPoints + " bonus";
+    : wp + " of " + need + " points toward this week’s +" + C.bonusPoints + " bonus";
 
   const got = Object.keys(S.rewards).map(Number).sort((a, b) => b - a);
   $("#rewards").innerHTML = got.map(n => {
@@ -227,7 +232,38 @@ function render() {
     return "<li>" + r.icon + " " + r.title + "<small>Unlocked " +
       parse(S.rewards[n]).toLocaleDateString("en-AU", {day: "numeric", month: "short"}) + "</small></li>";
   }).join("") + '<li class="lock">🎀 A surprise is waiting. It stays hidden until you earn it.</li>';
+  renderCal();
 }
+
+function streak() {
+  let n = 0; const d = new Date();
+  if (!fullDay(S.days[dkey(d)] || [])) d.setDate(d.getDate() - 1);
+  while (fullDay(S.days[dkey(d)] || [])) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+function renderCal() {
+  const first = new Date(calM.getFullYear(), calM.getMonth(), 1), todayKey = dkey(new Date());
+  $("#mon").textContent = first.toLocaleDateString("en-AU", {month: "long", year: "numeric"});
+  const lead = (first.getDay() + 6) % 7;
+  const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  let html = "MTWTFSS".split("").map(l => '<div class="h">' + l + "</div>").join("") + "<div></div>".repeat(lead);
+  let perfect = 0;
+  for (let i = 1; i <= days; i++) {
+    const k = dkey(new Date(first.getFullYear(), first.getMonth(), i)), a = S.days[k] || [];
+    let c = "d", t = i;
+    if (fullDay(a)) { c += " ok"; perfect++; }
+    else if (k < todayKey && k >= S.start) c += " miss";
+    if (k === todayKey) c += " today";
+    html += '<div class="' + c + '">' + t + "</div>";
+  }
+  $("#cal").innerHTML = html;
+  const s = streak();
+  $("#calsum").textContent = perfect + (perfect === 1 ? " perfect day" : " perfect days") + " this month" +
+    (s > 1 ? ". " + s + " in a row 💛" : "");
+}
+$("#prev").addEventListener("click", () => { calM.setMonth(calM.getMonth() - 1); renderCal(); });
+$("#next").addEventListener("click", () => { calM.setMonth(calM.getMonth() + 1); renderCal(); });
 
 $("#habits").addEventListener("click", e => {
   const b = e.target.closest(".habit");
