@@ -1,8 +1,8 @@
 /* ===== Everything personal lives in this file: name, habits, rewards, notes. =====
    Edit only this file. index.html does not need to change. */
 const CONFIG = {
-  her: "Vaishnavi",
-  from: "Pavan",
+  her: "Siri",
+  from: "Husband",
   pointsPerHabit: 5,
   goal: 100,          // points for each surprise
   bonusNeedPoints: 150, // points needed in a week to earn the bonus (a perfect week is 175)
