@@ -59,6 +59,12 @@ li.lock{color:var(--mute)}
 .cal .ok::after{left:14%;right:8%;transform:rotate(-48deg)}
 .cal .miss{border:2px solid var(--rose);color:var(--ink)}
 .cal .today{outline:2px solid var(--gold);outline-offset:1px;color:var(--ink)}
+.cal button{background:none;border:0;font:inherit;padding:0;cursor:pointer}
+.cal button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.cal .sel{background:rgba(219,182,111,.22)}
+.back{background:none;border:1px solid var(--gold);color:var(--ink);border-radius:99px;padding:8px 16px;margin:8px 0 2px;font:600 .9rem "Nunito Sans",sans-serif;cursor:pointer}
+.back[hidden]{display:none}
+#dayTitle{scroll-margin-top:16px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -84,8 +90,9 @@ li.lock{color:var(--mute)}
   <p class="note" id="note"></p>
 
   <section>
-    <h2>Today</h2>
+    <h2 id="dayTitle">Today</h2>
     <p class="sub" id="today"></p>
+    <button id="backToday" class="back" hidden>← Back to today</button>
     <div id="habits"></div>
   </section>
 
@@ -144,6 +151,8 @@ if (!S || !S.days) S = {days: {}, rewards: {}};
 const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
 if (!S.start) { S.start = Object.keys(S.days).sort()[0] || dkey(new Date()); save(); }
 let calM = new Date(); calM.setDate(1);
+let sel = null; // null = today, otherwise a past day chosen on the calendar
+const selKey = () => sel || dkey(new Date());
 
 function weekPoints() {
   const w = {};
@@ -170,12 +179,14 @@ function total() {
 }
 
 function toggle(id) {
-  const k = dkey(new Date()), before = Math.floor(total() / C.goal);
+  const k = selKey();
+  if (k < S.start) S.start = k;
+  const before = Math.floor(total() / C.goal);
   const a = S.days[k] || [];
   S.days[k] = a.includes(id) ? a.filter(x => x !== id) : [...a, id];
   const after = Math.floor(total() / C.goal);
   let latest = 0;
-  for (let n = before + 1; n <= after; n++) if (!S.rewards[n]) { S.rewards[n] = k; latest = n; }
+  for (let n = before + 1; n <= after; n++) if (!S.rewards[n]) { S.rewards[n] = dkey(new Date()); latest = n; }
   save(); render();
   if (latest) showReward(latest);
 }
@@ -191,7 +202,7 @@ function showReward(n) {
 }
 
 function render() {
-  const now = new Date(), h = now.getHours(), today = S.days[dkey(now)] || [];
+  const now = new Date(), h = now.getHours(), sk = selKey(), isToday = sk === dkey(now), today = S.days[sk] || [];
   const part = h < 12 ? "morning" : h < 18 ? "afternoon" : "evening";
   $("#greet").textContent = "Good " + part + ", " + C.her;
   $("#date").textContent = now.toLocaleDateString("en-AU", {weekday: "long", day: "numeric", month: "long"});
@@ -205,7 +216,9 @@ function render() {
   const doy = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 864e5);
   $("#note").innerHTML = C.notes[doy % C.notes.length] + "<small>" + C.from + "</small>";
 
-  $("#today").textContent = today.length * C.pointsPerHabit + " of " + C.habits.length * C.pointsPerHabit + " points today" +
+  $("#dayTitle").textContent = isToday ? "Today" : parse(sk).toLocaleDateString("en-AU", {weekday: "long", day: "numeric", month: "long"});
+  $("#backToday").hidden = isToday;
+  $("#today").textContent = today.length * C.pointsPerHabit + " of " + C.habits.length * C.pointsPerHabit + " points" + (isToday ? " today" : "") +
     (fullDay(today) ? ". A perfect day. 💛" : "");
   $("#habits").innerHTML = C.habits.map(x => {
     const on = today.includes(x.id);
@@ -244,6 +257,7 @@ function streak() {
 
 function renderCal() {
   const first = new Date(calM.getFullYear(), calM.getMonth(), 1), todayKey = dkey(new Date());
+  const lim = new Date(); lim.setDate(lim.getDate() - (C.backfillDays ?? 7)); const limKey = dkey(lim);
   $("#mon").textContent = first.toLocaleDateString("en-AU", {month: "long", year: "numeric"});
   const lead = (first.getDay() + 6) % 7;
   const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
@@ -255,13 +269,25 @@ function renderCal() {
     if (fullDay(a)) { c += " ok"; perfect++; }
     else if (k < todayKey && k >= S.start) c += " miss";
     if (k === todayKey) c += " today";
-    html += '<div class="' + c + '">' + t + "</div>";
+    if (k === selKey()) c += " sel";
+    if (k <= todayKey && k >= limKey) {
+      const label = parse(k).toLocaleDateString("en-AU", {weekday: "long", day: "numeric", month: "long"});
+      html += '<button class="' + c + '" data-k="' + k + '" aria-label="' + label + '">' + t + "</button>";
+    } else html += '<div class="' + c + '">' + t + "</div>";
   }
   $("#cal").innerHTML = html;
   const s = streak();
   $("#calsum").textContent = perfect + (perfect === 1 ? " perfect day" : " perfect days") + " this month" +
     (s > 1 ? ". " + s + " in a row 💛" : "");
 }
+$("#cal").addEventListener("click", e => {
+  const b = e.target.closest("button[data-k]");
+  if (!b) return;
+  sel = b.dataset.k === dkey(new Date()) ? null : b.dataset.k;
+  render();
+  $("#dayTitle").scrollIntoView({block: "start"});
+});
+$("#backToday").addEventListener("click", () => { sel = null; render(); $("#dayTitle").scrollIntoView({block: "start"}); });
 $("#prev").addEventListener("click", () => { calM.setMonth(calM.getMonth() - 1); renderCal(); });
 $("#next").addEventListener("click", () => { calM.setMonth(calM.getMonth() + 1); renderCal(); });
 

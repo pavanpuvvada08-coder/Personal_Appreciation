@@ -1,12 +1,13 @@
 /* ===== Everything personal lives in this file: name, habits, rewards, notes. =====
    Edit only this file. index.html does not need to change. */
 const CONFIG = {
-  her: "Siri",
-  from: "Husband",
+  her: "Vaishnavi",
+  from: "Pavan",
   pointsPerHabit: 5,
   goal: 100,          // points for each surprise
   bonusNeedPoints: 150, // points needed in a week to earn the bonus (a perfect week is 175)
   bonusPoints: 20,
+  backfillDays: 7,    // how many days back she can open from the calendar and tick
   // Week 1 habits. For a new week, change these and use NEW ids.
   habits: [
     {id:"w1-water", icon:"💧", title:"Drink your water",       sub:"3 litres through the day"},
@@ -19,9 +20,9 @@ const CONFIG = {
   rewards: [
     {icon:"☕", title:"A coffee date",        msg:"Just the two of us. Pick the place."},
     {icon:"🌸", title:"A fresh flower",       msg:"Because you bloom when you look after yourself."},
-    {icon:"✉️", title:"The 5AUD ",   msg:"Words from my heart, on paper through currency, just for you."},
-    {icon:"🍫", title:"Sydney Choco treat", msg:"Something sweet for someone sweeter."},
-    {icon:"🎁", title:"A Kiss from me",   msg:"I’m not telling. Just take it."}
+    {icon:"✉️", title:"A handwritten note",   msg:"Words from my heart, on paper, just for you."},
+    {icon:"🍫", title:"Your favourite treat", msg:"Something sweet for someone sweeter."},
+    {icon:"🎁", title:"A surprise from me",   msg:"I’m not telling. Find me and collect it."}
   ],
   // One shows each day, rotating.
   notes: [
