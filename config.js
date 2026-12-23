@@ -4,7 +4,7 @@ const CONFIG = {
   her: "Siri",
   from: "Husband",
   pointsPerHabit: 5,
-  goal: 100,          // points for each surprise
+  goal: 175,          // points for each surprise
   bonusNeedPoints: 150, // points needed in a week to earn the bonus (a perfect week is 175)
   bonusPoints: 20,
   backfillDays: 7,    // how many days back she can open from the calendar and tick
